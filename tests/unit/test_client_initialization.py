@@ -137,6 +137,31 @@ class TestClientInitialization:
         assert client.close is not None
 
     @pytest.mark.asyncio
+    async def test_init_playwright_timeout(self):
+        """Test that init() raises TimeoutError when playwright takes too long to start."""
+        config = StagehandConfig(env="LOCAL")
+        client = Stagehand(config=config)
+
+        # Mock async_playwright to simulate a hanging start() method
+        mock_playwright_instance = mock.AsyncMock()
+        mock_start = mock.AsyncMock()
+        
+        # Make start() hang indefinitely
+        async def hanging_start():
+            await asyncio.sleep(100)  # Sleep longer than the 30s timeout
+        
+        mock_start.side_effect = hanging_start
+        mock_playwright_instance.start = mock_start
+
+        with mock.patch("stagehand.main.async_playwright", return_value=mock_playwright_instance):
+            # The init() method should raise TimeoutError due to the 30-second timeout
+            with pytest.raises(asyncio.TimeoutError):
+                await client.init()
+
+        # Ensure the client is not marked as initialized
+        assert client._initialized is False
+
+    @pytest.mark.asyncio
     async def test_create_session(self):
         """Test session creation."""
         client = Stagehand(
@@ -203,3 +228,32 @@ class TestClientInitialization:
         # Call _create_session and expect error
         with pytest.raises(RuntimeError, match="Invalid response format"):
             await client._create_session()
+
+    @mock.patch.dict(os.environ, {"MODEL_API_KEY": "test-model-api-key"}, clear=True)
+    def test_init_with_model_api_key_in_env(self):
+        config = StagehandConfig(env="LOCAL")
+        client = Stagehand(config=config)
+        assert client.model_api_key == "test-model-api-key"
+
+    def test_init_with_custom_llm(self):
+        config = StagehandConfig(
+            env="LOCAL",
+            model_client_options={"apiKey": "custom-llm-key", "baseURL": "https://custom-llm.com"}
+        )
+        client = Stagehand(config=config)
+        assert client.model_api_key == "custom-llm-key"
+        assert client.model_client_options["apiKey"] == "custom-llm-key"
+        assert client.model_client_options["baseURL"] == "https://custom-llm.com"
+
+    def test_init_with_custom_llm_override(self):
+        config = StagehandConfig(
+            env="LOCAL",
+            model_client_options={"apiKey": "custom-llm-key", "baseURL": "https://custom-llm.com"}
+        )
+        client = Stagehand(
+            config=config,
+            model_client_options={"apiKey": "override-llm-key", "baseURL": "https://override-llm.com"}
+        )
+        assert client.model_api_key == "override-llm-key"
+        assert client.model_client_options["apiKey"] == "override-llm-key"
+        assert client.model_client_options["baseURL"] == "https://override-llm.com"

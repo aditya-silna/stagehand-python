@@ -15,6 +15,7 @@ DEFAULT_EXTRACT_SCHEMA = {
 class AvailableModel(str, Enum):
     GPT_4O = "gpt-4o"
     GPT_4O_MINI = "gpt-4o-mini"
+    GPT_4_1_MINI = "gpt-4.1-mini"
     CLAUDE_3_5_SONNET_LATEST = "claude-3-5-sonnet-latest"
     CLAUDE_3_7_SONNET_LATEST = "claude-3-7-sonnet-latest"
     COMPUTER_USE_PREVIEW = "computer-use-preview"
@@ -53,6 +54,7 @@ class ActOptions(StagehandBaseModel):
     dom_settle_timeout_ms: Optional[int] = None
     timeout_ms: Optional[int] = None
     model_client_options: Optional[dict[str, Any]] = None
+    iframes: Optional[bool] = None
 
 
 class ActResult(StagehandBaseModel):
@@ -98,6 +100,7 @@ class ExtractOptions(StagehandBaseModel):
     use_text_extract: Optional[bool] = None
     dom_settle_timeout_ms: Optional[int] = None
     model_client_options: Optional[dict[Any, Any]] = None
+    iframes: Optional[bool] = None
 
     @field_serializer("schema_definition")
     def serialize_schema_definition(
@@ -196,6 +199,7 @@ class ObserveOptions(StagehandBaseModel):
     draw_overlay: Optional[bool] = None
     dom_settle_timeout_ms: Optional[int] = None
     model_client_options: Optional[dict[str, Any]] = None
+    iframes: Optional[bool] = None
 
 
 class ObserveResult(StagehandBaseModel):
@@ -231,6 +235,7 @@ class AgentProvider(str, Enum):
 
     OPENAI = "openai"
     ANTHROPIC = "anthropic"
+    GOOGLE = "google"
 
 
 class AgentConfig(StagehandBaseModel):

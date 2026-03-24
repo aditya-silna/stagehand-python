@@ -1,8 +1,7 @@
 import os
 from typing import Any, Callable, Literal, Optional
 
-from browserbase.types import SessionCreateParams as BrowserbaseSessionCreateParams
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from stagehand.schemas import AvailableModel
 
@@ -20,6 +19,7 @@ class StagehandConfig(BaseModel):
         browserbase_session_id (Optional[str]): Session ID for resuming Browserbase sessions.
         model_name (Optional[str]): Name of the model to use.
         model_api_key (Optional[str]): Model API key.
+        model_client_options (Optional[dict[str, Any]]): Options for the model client.
         logger (Optional[Callable[[Any], None]]): Custom logging function.
         verbose (Optional[int]): Verbosity level for logs (1=minimal, 2=medium, 3=detailed).
         use_rich_logging (bool): Whether to use Rich for colorized logging.
@@ -50,6 +50,11 @@ class StagehandConfig(BaseModel):
     model_api_key: Optional[str] = Field(
         None, alias="modelApiKey", description="Model API key"
     )
+    model_client_options: Optional[dict[str, Any]] = Field(
+        None,
+        alias="modelClientOptions",
+        description="Configuration options for the language model client (i.e. api_base)",
+    )
     verbose: Optional[int] = Field(
         1,
         description="Verbosity level for logs: 0=minimal (ERROR), 1=medium (INFO), 2=detailed (DEBUG)",
@@ -65,7 +70,7 @@ class StagehandConfig(BaseModel):
         alias="domSettleTimeoutMs",
         description="Timeout for DOM to settle (in ms)",
     )
-    browserbase_session_create_params: Optional[BrowserbaseSessionCreateParams] = Field(
+    browserbase_session_create_params: Optional[dict[str, Any]] = Field(
         None,
         alias="browserbaseSessionCreateParams",
         description="Browserbase session create params",
@@ -79,7 +84,9 @@ class StagehandConfig(BaseModel):
         description="Session ID for resuming Browserbase sessions",
     )
     model_name: Optional[str] = Field(
-        AvailableModel.GPT_4O, alias="modelName", description="Name of the model to use"
+        AvailableModel.GPT_4_1_MINI,
+        alias="modelName",
+        description="Name of the model to use",
     )
     self_heal: Optional[bool] = Field(
         True, alias="selfHeal", description="Enable self-healing functionality"
@@ -111,6 +118,31 @@ class StagehandConfig(BaseModel):
     )
 
     model_config = ConfigDict(populate_by_name=True)
+
+    @field_validator("browserbase_session_create_params", mode="before")
+    @classmethod
+    def validate_browserbase_params(cls, v, info):
+        """Validate and convert browserbase session create params."""
+        if isinstance(v, dict):
+            # Make a copy to avoid mutating the original
+            v = dict(v)
+
+            # Add project_id if not present
+            if "project_id" not in v:
+                values = info.data
+                project_id = values.get("project_id") or values.get("projectId")
+                if project_id:
+                    v["project_id"] = project_id
+
+            # Handle browser_settings
+            if "browser_settings" in v:
+                # Make a copy of browser_settings to avoid mutating
+                v["browser_settings"] = dict(v["browser_settings"])
+
+                # Normalize 'os' key to lowercase
+                if "os" in v["browser_settings"]:
+                    v["browser_settings"]["os"] = v["browser_settings"]["os"].lower()
+        return v
 
     def with_overrides(self, **overrides) -> "StagehandConfig":
         """
