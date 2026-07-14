@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from .action_param import ActionParam as ActionParam
 from .stream_event import StreamEvent as StreamEvent
-from .model_config_param import ModelConfigParam as ModelConfigParam
+from .model_config_param import (
+    ModelConfigParam as ModelConfigParam,
+    ModelProviderOptionsParam as ModelProviderOptionsParam,
+    VertexProviderOptionsParam as VertexProviderOptionsParam,
+    GoogleServiceAccountAuthParam as GoogleServiceAccountAuthParam,
+    GoogleServiceAccountCredentialsParam as GoogleServiceAccountCredentialsParam,
+)
 from .session_act_params import SessionActParams as SessionActParams
 from .session_act_response import SessionActResponse as SessionActResponse
 from .session_end_response import SessionEndResponse as SessionEndResponse
